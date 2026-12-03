@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#85c7db">
+    <title>PlayStories</title>
+    <style>
+      html, body {
+        margin: 0; height: 100%; overflow: hidden; background: #85c7db;
+        overscroll-behavior: none; touch-action: none;
+        -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+        font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #3d4a3a;
+      }
+      #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; background: #85c7db; }
+      #overlay {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 4vmin; background: #85c7db; transition: opacity .4s ease;
+      }
+      #overlay.hidden { opacity: 0; pointer-events: none; }
+      h1 { margin: 0; font-size: 9vmin; color: #fff; text-shadow: 0 .6vmin 0 #4f8a9b; letter-spacing: .05em; }
+      #bar { width: 50vmin; height: 3.4vmin; border-radius: 2vmin; background: #ffffff66; overflow: hidden; border: .5vmin solid #fff; }
+      #fill { width: 0%; height: 100%; background: #f6c445; border-radius: 2vmin; transition: width .2s; }
+      #play {
+        display: none; width: 22vmin; height: 22vmin; border-radius: 50%; border: 1vmin solid #fff; background: #f6c445;
+        box-shadow: 0 1vmin 0 #c9952a; cursor: pointer; padding: 0; animation: bob 1.6s ease-in-out infinite;
+      }
+      #play svg { width: 55%; height: 55%; margin-left: 10%; }
+      #hint { font-size: 3.4vmin; color: #fff; min-height: 4vmin; }
+      #error { display: none; max-width: 80vw; font-size: 2.6vmin; background: #fff; padding: 2vmin 3vmin; border-radius: 2vmin; }
+      #build { position: fixed; right: 1.4vmin; bottom: 1vmin; font-size: 1.8vmin; color: #ffffffcc; font-family: ui-monospace, monospace; }
+      #fullscreen {
+        position: fixed; right: 1.4vmin; top: 1.4vmin; width: 6vmin; height: 6vmin; min-width: 34px; min-height: 34px;
+        border-radius: 1.4vmin; border: none; background: #00000022; color: #fff; cursor: pointer; display: none; padding: 0;
+      }
+      #fullscreen svg { width: 60%; height: 60%; }
+      @keyframes bob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.5vmin) scale(1.04); } }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+    <div id="overlay">
+      <h1>PlayStories</h1>
+      <div id="bar"><div id="fill"></div></div>
+      <button id="play" aria-label="Start">
+        <svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+      <div id="hint">Indlæser…</div>
+      <div id="error"></div>
+    </div>
+    <div id="build"></div>
+    <button id="fullscreen" title="Fuld skærm / Full screen" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+
+    <script src="Build/65431987598d200635cc72ce35589bc8.loader.js"></script>
+    <script>
+      var canvas = document.getElementById("unity-canvas");
+      var overlay = document.getElementById("overlay");
+      var fill = document.getElementById("fill");
+      var play = document.getElementById("play");
+      var hint = document.getElementById("hint");
+      var errorBox = document.getElementById("error");
+      var fsButton = document.getElementById("fullscreen");
+      var english = !/^da|^nb|^no|^sv/i.test(navigator.language || "");
+      var touch = matchMedia("(pointer: coarse)").matches;
+      var canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+
+      // Which build is this? (written by the GitHub workflow; missing in local builds)
+      fetch("build-info.txt", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (t) { document.getElementById("build").textContent = t.trim(); }).catch(function () {});
+
+      function goFullscreen() {
+        var el = document.documentElement;
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) { try { var p = req.call(el); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+      }
+      fsButton.onclick = goFullscreen;
+      document.addEventListener("fullscreenchange", function () {
+        fsButton.style.display = canFullscreen && !document.fullscreenElement ? "block" : "none";
+      });
+      document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      createUnityInstance(canvas, {
+        arguments: [],
+        dataUrl: "Build/7c2e91fcb6fcadc1fa7d1aa8d2eab87a.data.unityweb",
+        frameworkUrl: "Build/2ac23284b9146cca905a6c31bb9ceea7.framework.js.unityweb",
+        codeUrl: "Build/5c99067ecd790c12de62561673996063.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "PlayStories",
+        productVersion: "1.0",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        showBanner: function (msg, type) { if (type === "error") showError(msg); },
+      }, function (progress) {
+        fill.style.width = Math.round(progress * 100) + "%";
+      }).then(function () {
+        // Browsers only allow sound after a tap, so wait for one before revealing the app.
+        document.getElementById("bar").style.display = "none";
+        play.style.display = "block";
+        hint.textContent = english ? "Tap to start" : "Tryk for at starte";
+        play.focus();
+        overlay.onclick = function () {
+          if (touch && canFullscreen) goFullscreen();
+          overlay.classList.add("hidden");
+          fsButton.style.display = canFullscreen && !document.fullscreenElement ? "block" : "none";
+          canvas.focus();
+        };
+      }).catch(showError);
+
+      function showError(message) {
+        hint.textContent = english ? "Something went wrong" : "Noget gik galt";
+        errorBox.textContent = message;
+        errorBox.style.display = "block";
+      }
+    </script>
+  </body>
+</html>
